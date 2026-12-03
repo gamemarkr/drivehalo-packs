@@ -1,0 +1,34 @@
+# Rebuilds the speed-limit region packs from OpenStreetMap every month and publishes them to GitHub Pages.
+# $0: public repositories get free Actions minutes and free Pages hosting.
+# Enable once: repository Settings -> Pages -> Source = "GitHub Actions". Then set DriveHaloPackServer in
+# ios/project-base.yml to https://gamemarkr.github.io/drivehalo-packs/ .
+name: Build speed-limit packs
+on:
+  schedule: [{ cron: "0 4 1 * *" }]   # 04:00 UTC on the 1st of every month
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install osmium
+      - run: python3 scripts/build_us.py site --workers 4   # 50 states + DC as 1-degree cells (~1,000 packs, ~82 MB)
+      - run: rm -rf site/.work
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
