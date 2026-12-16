@@ -41,9 +41,15 @@ jobs:
         if: ${{ inputs.states != '' }}
         env: { CELLS: "${{ inputs.cells }}" }
         run: python3 scripts/fetch_site.py site --url "$SITE_URL" --skip $CELLS
-      - name: Camera list from OpenStreetMap
+      - name: Keep the current camera list as a fallback
+        run: python3 scripts/fetch_site.py site --url "$SITE_URL" --only-cameras || true
+      - name: Official city camera lists (San Jose)
+        continue-on-error: true       # falls back to the snapshot committed in scripts/data
+        run: python3 scripts/sanjose_cameras.py
+      - name: Camera list from OpenStreetMap (Geofabrik extract)
         if: ${{ github.event_name == 'schedule' || inputs.cameras }}
-        run: python3 scripts/refresh_osm.py cameras --osm-only --out site --camera-file cameras.dhrc
+        continue-on-error: true       # if it fails, the previous list stays and the speed-limit packs are still published
+        run: python3 scripts/refresh_osm.py cameras --osm-only --out site --camera-file cameras.dhrc --geofabrik north-america/us/california
       - name: Speed-limit packs
         env: { STATES: "${{ inputs.states }}", CELLS: "${{ inputs.cells }}" }
         run: |

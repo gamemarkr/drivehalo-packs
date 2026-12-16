@@ -38,9 +38,10 @@ def overpass(query, tries=4):
                 req = urllib.request.Request(ep, urllib.parse.urlencode({"data": query}).encode(), {"User-Agent": "DriveHalo-osm-refresh"})
                 return json.load(urllib.request.urlopen(req, timeout=300))
             except Exception as e:  # rate limits and timeouts are normal on the public servers
-                err = e
+                err = f"{ep}: {type(e).__name__}: {e}" + (f" (HTTP {e.code})" if hasattr(e, "code") else "")
+                print("  overpass retry:", err, flush=True)
                 time.sleep(8 * (i + 1))
-    raise SystemExit(f"Overpass failed: {err}")
+    raise SystemExit(f"Overpass failed ({err}). The Geofabrik route (--geofabrik) does not use Overpass.")
 
 
 def dist_m(a, b):
@@ -117,14 +118,89 @@ def osm_cameras(bbox="32.5,-124.5,42.0,-114.0"):
     return uniq
 
 
+def osm_cameras_pbf(pbf):
+    """Cameras from a Geofabrik extract: no Overpass, no rate limits. Needs `pip install osmium`."""
+    import osmium
+    out, device_nodes = [], {}
+    for n in osmium.FileProcessor(pbf, osmium.osm.NODE).with_filter(osmium.filter.KeyFilter("highway", "enforcement", "man_made")):
+        if not n.location.valid():
+            continue
+        t = {k: v for k, v in n.tags}
+        k = kind_of(t)
+        pos = (n.location.lat, n.location.lon)
+        if k:
+            out.append((pos[0], pos[1], k, n.id, t.get("name") or t.get("description") or "OpenStreetMap camera", t.get("maxspeed")))
+        if k or t.get("man_made") == "surveillance":
+            device_nodes[n.id] = pos      # a relation's `device` member may be a bare surveillance node
+    for r in osmium.FileProcessor(pbf, osmium.osm.RELATION).with_filter(osmium.filter.TagFilter(("type", "enforcement"))):
+        t = {k: v for k, v in r.tags}
+        k = kind_of(t)
+        if not k:
+            continue
+        for m in r.members:
+            if m.type == "n" and m.role == "device" and m.ref in device_nodes:
+                p = device_nodes[m.ref]
+                out.append((p[0], p[1], k, r.id, t.get("name") or "OpenStreetMap camera", t.get("maxspeed")))
+    uniq = []
+    for o in out:   # the same camera as a node and as a relation device
+        if not any(u[2] == o[2] and abs(u[0] - o[0]) < 0.0003 and dist_m(o, u) < 20 for u in uniq): uniq.append(o)
+    return uniq
+
+
+def download_geofabrik(path):
+    import subprocess, tempfile
+    dest = os.path.join(tempfile.mkdtemp(), "extract.osm.pbf")
+    url = f"https://download.geofabrik.de/{path}-latest.osm.pbf"
+    print(f"downloading {url} ...", flush=True)
+    subprocess.check_call(["curl", "-sSL", "--fail", "--retry", "5", "--retry-delay", "15", "-o", dest, url])
+    return dest
+
+
 def pack_cameras(path):
     return [(lat, lon, kind, sid, name, lim, status) for sid, lat, lon, kind, status, lim, name in build_cameras.dump(path)]
 
 
-def build_camera_pack(osm_only, install, out=None, filename="us-ca-cameras.dhrc"):
+def official_lists():
+    """Camera sites published by cities themselves (scripts/data/*.json, refreshed by e.g. sanjose_cameras.py)."""
+    import glob
+    out = []
+    for f in sorted(glob.glob(os.path.join(HERE, "data", "*-cameras.json"))):
+        out += json.load(open(f))["cameras"]
+    return out
+
+
+def apply_official(rows, official):
+    """The city's own list wins: speed cameras from other sources inside its area are dropped (the old list there is stale),
+    red light cameras are dropped only where the city lists one within 300 m, and the official cameras are added."""
+    if not official:
+        return rows
+    speed = [o for o in official if o["type"] == "speed"]
+    lat0, lat1 = min(o["lat"] for o in speed) - 0.03, max(o["lat"] for o in speed) + 0.03
+    lon0, lon1 = min(o["lng"] for o in speed) - 0.03, max(o["lng"] for o in speed) + 0.03
+    red = [(o["lat"], o["lng"]) for o in official if o["type"] == "red light"]
+    kept, dropped = [], 0
+    for r in rows:
+        if r["type"] == "speed" and lat0 <= r["lat"] <= lat1 and lon0 <= r["lng"] <= lon1:
+            dropped += 1; continue
+        if r["type"] == "red_light" and near((r["lat"], r["lng"]), red, 300):
+            dropped += 1; continue
+        kept.append(r)
+    for o in official:
+        kept.append({"lat": o["lat"], "lng": o["lng"], "type": "speed" if o["type"] == "speed" else "red_light", "id": 2_000_000_000 + o["id"],
+                     "title": o["title"][:200], "speed_limit": "0", "status": "active"})
+    print(f"  official lists: {len(official)} cameras added, {dropped} older entries replaced")
+    return kept
+
+
+def build_camera_pack(osm_only, install, out=None, filename="us-ca-cameras.dhrc", pbf=None, geofabrik=None, use_osm=True):
     out = out or OUT
     os.makedirs(out, exist_ok=True)
-    osm = osm_cameras()
+    if not use_osm:
+        osm = []
+    elif geofabrik:
+        osm = osm_cameras_pbf(download_geofabrik(geofabrik))
+    else:
+        osm = osm_cameras_pbf(pbf) if pbf else osm_cameras()
     base = [] if osm_only else [c for c in pack_cameras(os.path.join(RES, "us-ca-cameras.dhrc")) if c[2] in ("red light", "speed", "proposed")]
     rows = [{"lat": c[0], "lng": c[1], "type": {"red light": "red_light", "speed": "speed", "proposed": "proposed_intersections"}[c[2]], "id": c[3],
              "title": c[4], "speed_limit": c[5], "status": "active" if c[6] == "active" else "pending"} for c in base]
@@ -136,6 +212,7 @@ def build_camera_pack(osm_only, install, out=None, filename="us-ca-cameras.dhrc"
         rows.append({"lat": lat, "lng": lon, "type": "red_light" if k == "red light" else "speed", "id": 1_000_000_000 + oid % 1_000_000_000,
                      "title": name[:200], "speed_limit": "".join(ch for ch in (lim or "") if ch.isdigit()) or "0", "status": "active"})
         added += 1
+    rows = apply_official(rows, official_lists())
     path = os.path.join(out, filename)
     n, size = build_cameras.write(rows, path)
     print(f"{path}: {n} cameras ({len(base)} existing + {added} new from OSM; OSM total {len(osm)}), {size/1024:.0f} KiB")
@@ -197,9 +274,12 @@ def main():
     ap.add_argument("--osm-only", action="store_true", help="cameras: OSM only, drop the existing list")
     ap.add_argument("--out", help="cameras: output folder (default build-packs/osm-refresh); the hosted site uses --out site --camera-file cameras.dhrc")
     ap.add_argument("--camera-file", default="us-ca-cameras.dhrc", help="cameras: output file name")
+    ap.add_argument("--no-osm", action="store_true", help="cameras: leave OpenStreetMap out (existing list + official city lists only)")
+    ap.add_argument("--pbf", help="cameras: read a local .osm.pbf instead of calling Overpass")
+    ap.add_argument("--geofabrik", help='cameras: download this Geofabrik extract and read it, e.g. "north-america/us/california"')
     a = ap.parse_args()
     if a.what in ("limits", "all"): build_limits(a.cells, a.install)
-    if a.what in ("cameras", "all"): build_camera_pack(a.osm_only, a.install, a.out, a.camera_file)
+    if a.what in ("cameras", "all"): build_camera_pack(a.osm_only, a.install, a.out, a.camera_file, a.pbf, a.geofabrik, use_osm=not a.no_osm)
     if a.what == "compare": compare()
 
 

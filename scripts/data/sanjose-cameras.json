@@ -1,0 +1,301 @@
+{
+ "source": "City of San Jose, https://geo.sanjoseca.gov (layer DOT_TrafficSignalsParkingOpsLayers/26)",
+ "cameras": [
+  {
+   "id": 1,
+   "type": "red light",
+   "lat": 37.317288,
+   "lng": -121.923806,
+   "title": "Leigh Ave & Parkmoor Ave (SB)",
+   "district": 6
+  },
+  {
+   "id": 2,
+   "type": "red light",
+   "lat": 37.267475,
+   "lng": -121.821965,
+   "title": "Branham Lane & Monterey Rd (SB)",
+   "district": 2
+  },
+  {
+   "id": 3,
+   "type": "red light",
+   "lat": 37.320744,
+   "lng": -121.876239,
+   "title": "Keyes St & Third St (WB)",
+   "district": 3
+  },
+  {
+   "id": 4,
+   "type": "red light",
+   "lat": 37.266161,
+   "lng": -121.941032,
+   "title": "Bascom Ave and Camden Ave (NB)",
+   "district": 9
+  },
+  {
+   "id": 5,
+   "type": "speed",
+   "lat": 37.353916,
+   "lng": -121.853241,
+   "title": "Alum Rock Ave near Kentucky Pl (EB/WB)",
+   "district": 5
+  },
+  {
+   "id": 6,
+   "type": "speed",
+   "lat": 37.343662,
+   "lng": -121.874799,
+   "title": "E Santa Clara St at Roosevelt Park (EB/WB)",
+   "district": 3
+  },
+  {
+   "id": 7,
+   "type": "speed",
+   "lat": 37.251492,
+   "lng": -121.812014,
+   "title": "Blossom Hill Rd near Park Ln (EB/WB)",
+   "district": 2
+  },
+  {
+   "id": 8,
+   "type": "speed",
+   "lat": 37.250612,
+   "lng": -121.842802,
+   "title": "Blossom Hill Rd near Shadowcrest Way (EB/WB)",
+   "district": 10
+  },
+  {
+   "id": 9,
+   "type": "speed",
+   "lat": 37.25739,
+   "lng": -121.894371,
+   "title": "Branham Ln near Sutcliff Ave (EB/WB)",
+   "district": 9
+  },
+  {
+   "id": 10,
+   "type": "speed",
+   "lat": 37.257757,
+   "lng": -121.916341,
+   "title": "Camden Ave near Nelson Way (NB/SB)",
+   "district": 9
+  },
+  {
+   "id": 11,
+   "type": "speed",
+   "lat": 37.401416,
+   "lng": -121.879178,
+   "title": "N Capitol Ave near Via Cinco de Mayo (NB/SB)",
+   "district": 4
+  },
+  {
+   "id": 12,
+   "type": "speed",
+   "lat": 37.36557,
+   "lng": -121.838489,
+   "title": "N Capitol Ave near Madden Ave (NB/SB)",
+   "district": 5
+  },
+  {
+   "id": 13,
+   "type": "speed",
+   "lat": 37.399886,
+   "lng": -121.937966,
+   "title": "N 1st St near Innovation Dr (NB/SB)",
+   "district": 4
+  },
+  {
+   "id": 14,
+   "type": "speed",
+   "lat": 37.290607,
+   "lng": -121.885555,
+   "title": "Curtner Ave near Celestine Ave (EB/WB)",
+   "district": 6
+  },
+  {
+   "id": 15,
+   "type": "speed",
+   "lat": 37.299385,
+   "lng": -121.867549,
+   "title": "Curtner Ave near Communications Hill Blvd (EB/WB)",
+   "district": 7
+  },
+  {
+   "id": 16,
+   "type": "speed",
+   "lat": 37.310155,
+   "lng": -121.84428,
+   "title": "Tully Rd near La Ragione Ave (EB/WB)",
+   "district": 7
+  },
+  {
+   "id": 17,
+   "type": "speed",
+   "lat": 37.327256,
+   "lng": -121.818649,
+   "title": "Tully Rd near Eastridge (EB/WB)",
+   "district": 8
+  },
+  {
+   "id": 18,
+   "type": "speed",
+   "lat": 37.336343,
+   "lng": -121.796587,
+   "title": "Tully Rd near Coconut Dr (EB/WB)",
+   "district": 8
+  },
+  {
+   "id": 19,
+   "type": "speed",
+   "lat": 37.269181,
+   "lng": -121.900148,
+   "title": "Hillsdale Ave near San Clemente Ave (EB/WB)",
+   "district": 9
+  },
+  {
+   "id": 20,
+   "type": "speed",
+   "lat": 37.353974,
+   "lng": -121.839202,
+   "title": "S Jackson Ave near Kammerer Ave (NB/SB)",
+   "district": 5
+  },
+  {
+   "id": 21,
+   "type": "speed",
+   "lat": 37.372163,
+   "lng": -121.839947,
+   "title": "McKee Rd near Giovanni Ct (EB/WB)",
+   "district": 5
+  },
+  {
+   "id": 22,
+   "type": "speed",
+   "lat": 37.357065,
+   "lng": -121.862242,
+   "title": "McKee Rd near Ann Darling Dr (EB/WB)",
+   "district": 3
+  },
+  {
+   "id": 23,
+   "type": "speed",
+   "lat": 37.309709,
+   "lng": -121.831263,
+   "title": "McLaughlin Ave near Cheswick Dr (NB/SB)",
+   "district": 7
+  },
+  {
+   "id": 24,
+   "type": "speed",
+   "lat": 37.222816,
+   "lng": -121.855357,
+   "title": "Camden Ave near Redmond Ave (EB/WB)",
+   "district": 10
+  },
+  {
+   "id": 25,
+   "type": "speed",
+   "lat": 37.306546,
+   "lng": -121.864107,
+   "title": "Monterey Rd near Stauffer Blvd (NB/SB)",
+   "district": 7
+  },
+  {
+   "id": 26,
+   "type": "speed",
+   "lat": 37.285471,
+   "lng": -121.842966,
+   "title": "Monterey Rd near Southside Dr (NB/SB)",
+   "district": 7
+  },
+  {
+   "id": 27,
+   "type": "speed",
+   "lat": 37.250797,
+   "lng": -121.794339,
+   "title": "Monterey Rd near Grandwell Way (NB/SB)",
+   "district": 2
+  },
+  {
+   "id": 28,
+   "type": "speed",
+   "lat": 37.325037,
+   "lng": -121.803389,
+   "title": "Quimby Rd near Smithers Dr (EB/WB)",
+   "district": 8
+  },
+  {
+   "id": 29,
+   "type": "speed",
+   "lat": 37.236923,
+   "lng": -121.813793,
+   "title": "Santa Teresa Blvd near Ashburton Dr (EB/WB)",
+   "district": 10
+  },
+  {
+   "id": 30,
+   "type": "speed",
+   "lat": 37.222363,
+   "lng": -121.76347,
+   "title": "Santa Teresa Blvd near Cheltenham Pl (NB/SB)",
+   "district": 10
+  },
+  {
+   "id": 31,
+   "type": "speed",
+   "lat": 37.296707,
+   "lng": -121.986309,
+   "title": "Saratoga Ave near Los Felice Dr (NB/SB)",
+   "district": 1
+  },
+  {
+   "id": 32,
+   "type": "speed",
+   "lat": 37.309671,
+   "lng": -121.97742,
+   "title": "Saratoga Ave near Borina Dr (NB/SB)",
+   "district": 1
+  },
+  {
+   "id": 33,
+   "type": "speed",
+   "lat": 37.343914,
+   "lng": -121.837175,
+   "title": "Story Rd near McCreery Ave (EB/WB)",
+   "district": 5
+  },
+  {
+   "id": 34,
+   "type": "speed",
+   "lat": 37.326719,
+   "lng": -121.863236,
+   "title": "Story Rd near Coyote Creek (EB/WB)",
+   "district": 7
+  },
+  {
+   "id": 35,
+   "type": "speed",
+   "lat": 37.351934,
+   "lng": -121.81532,
+   "title": "White Rd near Sienna Dr (NB/SB)",
+   "district": 5
+  },
+  {
+   "id": 36,
+   "type": "speed",
+   "lat": 37.34191,
+   "lng": -121.806274,
+   "title": "White Rd near Cunningham Park (NB/SB)",
+   "district": 8
+  },
+  {
+   "id": 37,
+   "type": "speed",
+   "lat": 37.318049,
+   "lng": -121.79408,
+   "title": "White Rd near Westgrove Ln (NB/SB)",
+   "district": 8
+  }
+ ]
+}
