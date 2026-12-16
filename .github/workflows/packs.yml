@@ -1,16 +1,33 @@
-# Rebuilds the speed-limit region packs from OpenStreetMap every month and publishes them to GitHub Pages.
-# $0: public repositories get free Actions minutes and free Pages hosting.
-# Enable once: repository Settings -> Pages -> Source = "GitHub Actions". Then set DriveHaloPackServer in
-# ios/project-base.yml to https://gamemarkr.github.io/drivehalo-packs/ .
+# Publishes the speed-limit region packs and the camera list to GitHub Pages ($0: public repos get free Actions and Pages).
+#
+#  * Every month (cron): full rebuild of the 50 states + DC from OpenStreetMap (Geofabrik extracts) plus the camera list.
+#  * By hand ("Run workflow", or scripts/publish_osm.py): a FAST REFRESH. Give the Geofabrik states the cells touch and the
+#    cells to rebuild; every other pack is copied from the live site, and the camera list is refreshed from OpenStreetMap.
+#    states = "none" refreshes only the camera list.
+#
+# Enable once: repository Settings -> Pages -> Source = "GitHub Actions". The app reads manifest.json from the Pages URL.
 name: Build speed-limit packs
 on:
   schedule: [{ cron: "0 4 1 * *" }]   # 04:00 UTC on the 1st of every month
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      states:
+        description: 'Geofabrik states to rebuild, e.g. "california". Empty = everything. "none" = camera list only.'
+        default: ""
+      cells:
+        description: 'Cells to rewrite, e.g. "us-n37-w122 us-n37-w123". Empty = every cell of the given states.'
+        default: ""
+      cameras:
+        description: "Refresh the camera list from OpenStreetMap"
+        type: boolean
+        default: true
 permissions:
   contents: read
   pages: write
   id-token: write
-concurrency: { group: pages, cancel-in-progress: true }
+concurrency: { group: pages, cancel-in-progress: false }
+env:
+  SITE_URL: https://gamemarkr.github.io/drivehalo-packs/
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,8 +37,25 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install osmium
-      - run: python3 scripts/build_us.py site --workers 4   # 50 states + DC as 1-degree cells (~1,000 packs, ~82 MB)
-      - run: rm -rf site/.work
+      - name: Start from the live site (fast refresh only)
+        if: ${{ inputs.states != '' }}
+        env: { CELLS: "${{ inputs.cells }}" }
+        run: python3 scripts/fetch_site.py site --url "$SITE_URL" --skip $CELLS
+      - name: Camera list from OpenStreetMap
+        if: ${{ github.event_name == 'schedule' || inputs.cameras }}
+        run: python3 scripts/refresh_osm.py cameras --osm-only --out site --camera-file cameras.dhrc
+      - name: Speed-limit packs
+        env: { STATES: "${{ inputs.states }}", CELLS: "${{ inputs.cells }}" }
+        run: |
+          set -e
+          if [ "$STATES" = "none" ]; then
+            python3 scripts/make_manifest.py site
+          elif [ -n "$STATES" ]; then
+            python3 scripts/build_us.py site --only $STATES ${CELLS:+--cells $CELLS} --workers 2
+          else
+            python3 scripts/build_us.py site --workers 4   # 50 states + DC as 1-degree cells (~1,000 packs, ~82 MB)
+          fi
+      - run: rm -rf site/.work site/.names.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

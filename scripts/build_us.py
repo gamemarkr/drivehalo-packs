@@ -118,6 +118,8 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--only", nargs="*", help="state ids, e.g. delaware new-york")
     ap.add_argument("--cell", type=float, default=1.0, help="grid size in degrees (default 1.0)")
+    ap.add_argument("--cells", nargs="*", help="write only these cells, e.g. us-n37-w122 (give every state they touch in --only, "
+                                              "or border cells come out incomplete). Packs already in the output folder are kept.")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--keep-pbf", action="store_true")
     a = ap.parse_args()
@@ -153,7 +155,10 @@ def main():
 
     names, stats = {}, {"cells": 0, "bytes": 0, "ways": 0, "largest": [], "perState": {}}
     sizes = []
+    want = set(a.cells) if a.cells else None
     for k in sorted(owner):
+        if want is not None and cell_id(k[0], k[1], a.cell) not in want:
+            continue
         seen, recs = set(), []
         with open(os.path.join(chunks, f"{k[0]}_{k[1]}.pkl"), "rb") as ch:
             while True:
@@ -177,6 +182,10 @@ def main():
     stats["medianBytes"] = sizes[len(sizes) // 2][0] if sizes else 0
 
     import make_manifest
+    # Names of cells that were not rebuilt come from the live manifest (written by fetch_site.py).
+    old_names = os.path.join(a.out, ".names.json")
+    if os.path.exists(old_names):
+        make_manifest.NAMES.update(json.load(open(old_names)))
     make_manifest.NAMES.update(names)
     make_manifest.main(a.out)
     open(os.path.join(a.out, "README.txt"), "w").write(

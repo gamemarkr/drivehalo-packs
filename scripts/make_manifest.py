@@ -7,6 +7,10 @@ NAMES = {"us-ca-norcal": "Northern California", "us-ca-socal": "Southern Califor
          "us-ca-san-jose": "California: San Jose area", "us-de-delaware": "Delaware"}
 
 def main(folder):
+    names_file = os.path.join(folder, ".names.json")   # written by fetch_site.py: names of packs that were not rebuilt
+    if os.path.exists(names_file):
+        for k, v in json.load(open(names_file)).items():
+            NAMES.setdefault(k, v)
     entries = []
     for f in sorted(os.listdir(folder)):
         if not f.endswith(".dhsl"): continue
@@ -19,6 +23,12 @@ def main(folder):
                         "sha256": hashlib.sha256(data).hexdigest(), "path": f,
                         "bbox": [round(la0, 4), round(lo0, 4), round(la1, 4), round(lo1, 4)]})
     manifest = {"version": 1, "attribution": "Map data © OpenStreetMap contributors (ODbL)", "packs": entries}
+    # The community camera list (built by refresh_osm.py cameras) rides along; older apps ignore the extra key.
+    cams = os.path.join(folder, "cameras.dhrc")
+    if os.path.exists(cams):
+        data = open(cams, "rb").read()
+        manifest["cameras"] = {"path": "cameras.dhrc", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                               "count": int.from_bytes(data[6:10], "little")}
     json.dump(manifest, open(os.path.join(folder, "manifest.json"), "w"), indent=1)
     print(f"{len(entries)} packs -> {folder}/manifest.json")
 
