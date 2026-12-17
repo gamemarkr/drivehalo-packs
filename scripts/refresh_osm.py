@@ -192,7 +192,7 @@ def apply_official(rows, official):
     return kept
 
 
-def build_camera_pack(osm_only, install, out=None, filename="us-ca-cameras.dhrc", pbf=None, geofabrik=None, use_osm=True):
+def build_camera_pack(osm_only, install, out=None, filename="us-ca-cameras.dhrc", pbf=None, geofabrik=None, use_osm=True, base_file=None):
     out = out or OUT
     os.makedirs(out, exist_ok=True)
     if not use_osm:
@@ -201,7 +201,8 @@ def build_camera_pack(osm_only, install, out=None, filename="us-ca-cameras.dhrc"
         osm = osm_cameras_pbf(download_geofabrik(geofabrik))
     else:
         osm = osm_cameras_pbf(pbf) if pbf else osm_cameras()
-    base = [] if osm_only else [c for c in pack_cameras(os.path.join(RES, "us-ca-cameras.dhrc")) if c[2] in ("red light", "speed", "proposed")]
+    base_path = base_file or os.path.join(RES, "us-ca-cameras.dhrc")
+    base = [] if (osm_only and not base_file) else [c for c in pack_cameras(base_path) if c[2] in ("red light", "speed", "proposed")]
     rows = [{"lat": c[0], "lng": c[1], "type": {"red light": "red_light", "speed": "speed", "proposed": "proposed_intersections"}[c[2]], "id": c[3],
              "title": c[4], "speed_limit": c[5], "status": "active" if c[6] == "active" else "pending"} for c in base]
     kept = [(c[0], c[1]) for c in base if c[2] != "proposed"]
@@ -274,12 +275,13 @@ def main():
     ap.add_argument("--osm-only", action="store_true", help="cameras: OSM only, drop the existing list")
     ap.add_argument("--out", help="cameras: output folder (default build-packs/osm-refresh); the hosted site uses --out site --camera-file cameras.dhrc")
     ap.add_argument("--camera-file", default="us-ca-cameras.dhrc", help="cameras: output file name")
+    ap.add_argument("--base", help="cameras: start from this .dhrc (e.g. the live site's list) instead of the bundled one")
     ap.add_argument("--no-osm", action="store_true", help="cameras: leave OpenStreetMap out (existing list + official city lists only)")
     ap.add_argument("--pbf", help="cameras: read a local .osm.pbf instead of calling Overpass")
     ap.add_argument("--geofabrik", help='cameras: download this Geofabrik extract and read it, e.g. "north-america/us/california"')
     a = ap.parse_args()
     if a.what in ("limits", "all"): build_limits(a.cells, a.install)
-    if a.what in ("cameras", "all"): build_camera_pack(a.osm_only, a.install, a.out, a.camera_file, a.pbf, a.geofabrik, use_osm=not a.no_osm)
+    if a.what in ("cameras", "all"): build_camera_pack(a.osm_only, a.install, a.out, a.camera_file, a.pbf, a.geofabrik, use_osm=not a.no_osm, base_file=a.base)
     if a.what == "compare": compare()
 
 

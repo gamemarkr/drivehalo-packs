@@ -46,10 +46,13 @@ jobs:
       - name: Official city camera lists (San Jose)
         continue-on-error: true       # falls back to the snapshot committed in scripts/data
         run: python3 scripts/sanjose_cameras.py
-      - name: Camera list from OpenStreetMap (Geofabrik extract)
+      - name: Apply official city camera lists to the live camera list
         if: ${{ github.event_name == 'schedule' || inputs.cameras }}
-        continue-on-error: true       # if it fails, the previous list stays and the speed-limit packs are still published
-        run: python3 scripts/refresh_osm.py cameras --osm-only --out site --camera-file cameras.dhrc --geofabrik north-america/us/california
+        continue-on-error: true       # on failure the previous list stays
+        run: |
+          [ -f site/cameras.dhrc ] || cp scripts/data/seed-cameras.dhrc site/cameras.dhrc   # first run: start from the bundled list
+          python3 scripts/refresh_osm.py cameras --no-osm --base site/cameras.dhrc --out site --camera-file cameras.dhrc.new
+          mv site/cameras.dhrc.new site/cameras.dhrc
       - name: Speed-limit packs
         env: { STATES: "${{ inputs.states }}", CELLS: "${{ inputs.cells }}" }
         run: |
