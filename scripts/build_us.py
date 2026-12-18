@@ -30,7 +30,14 @@ STATE_CODES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME M
 def states(work):
     path = os.path.join(work, "geofabrik-index.json")
     if not os.path.exists(path):
-        urllib.request.urlretrieve(INDEX_URL, path)
+        # curl with retries and IPv4: a runner's network can blip ("Network is unreachable"), and one blip must not fail the build.
+        for attempt in range(6):
+            if subprocess.call(["curl", "-4", "-sSL", "--fail", "--retry", "3", "--retry-delay", "5", "-o", path + ".part", INDEX_URL]) == 0:
+                os.replace(path + ".part", path)
+                break
+            time.sleep(15 * (attempt + 1))
+        else:
+            raise SystemExit("could not download the Geofabrik index after 6 tries")
     out = []
     for f in json.load(open(path))["features"]:
         p = f["properties"]
@@ -73,7 +80,7 @@ def process_state(args):
             if not os.path.exists(pbf):
                 part = pbf + ".part"
                 for dl in range(5):
-                    r = subprocess.call(["curl", "-sSL", "--fail", "-C", "-", "-o", part, s["url"]])
+                    r = subprocess.call(["curl", "-4", "-sSL", "--fail", "-C", "-", "-o", part, s["url"]])
                     if r == 0:
                         break
                     time.sleep(15 * (dl + 1))
